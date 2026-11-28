@@ -14,6 +14,7 @@ type StudentRow = {
   phone_number: string;
   school: string | null;
   institute: "maxicon" | "sigma" | "sasik" | "farade" | "online";
+  batch: number;
   created_at: string;
 };
 
@@ -39,6 +40,7 @@ const HEADERS = [
   "Phone Number",
   "School",
   "Institute",
+  "Batch",
   "Registered",
 ];
 
@@ -63,7 +65,8 @@ const studentsToRows = (students: StudentRow[]): Rows => {
           { id: 2, v: s.phone_number },
           { id: 3, v: s.school?.trim() ? s.school : "—" },
           { id: 4, v: INSTITUTE_LABEL[s.institute] },
-          { id: 5, v: formatDate(s.created_at) },
+          { id: 5, v: s.batch },
+          { id: 6, v: formatDate(s.created_at) },
         ],
       }) satisfies Row,
   );
@@ -143,7 +146,7 @@ export default function StudentsPage() {
         const { data, error: e } = await supabase
           .from("students")
           .select(
-            "id,index_number,name,phone_number,school,institute,created_at",
+            "id,index_number,name,phone_number,school,institute,batch,created_at",
           )
           .order("created_at", { ascending: false });
         if (e) throw e;
@@ -198,7 +201,7 @@ export default function StudentsPage() {
     try {
       const { data, error: e } = await supabase
         .from("students")
-        .select("id,index_number,name,phone_number,school,institute,created_at")
+        .select("id,index_number,name,phone_number,school,institute,batch,created_at")
         .order("created_at", { ascending: false });
       if (e) throw e;
       const rows = (data as StudentRow[]) ?? [];

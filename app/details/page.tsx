@@ -3,7 +3,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { toast } from "sonner";
 import { StudentTestimonialDialog } from "@/components/student-testimonial-dialog";
 import { createGenie, type Rect } from "@/lib/genie";
 import { createClient } from "@/utils/supabase/client";
@@ -14,6 +13,7 @@ type StudentDetails = {
   name: string;
   phone_number: string;
   school: string | null;
+  batch: number;
 };
 
 type FormErrors = {
@@ -46,6 +46,30 @@ const buttonBase =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-1200/30 focus-visible:ring-offset-2";
 
 const fieldError = "mt-1.5 text-sm text-gray-1100 leading-snug";
+
+// Turn Supabase/PostgREST/network failures into something the student can act on.
+function describeError(err: unknown, fallback: string): string {
+  const raw =
+    typeof err === "string"
+      ? err
+      : err && typeof err === "object" && "message" in err
+        ? String((err as { message?: unknown }).message ?? "")
+        : "";
+  const message = raw.trim();
+  const code =
+    err && typeof err === "object" && "code" in err
+      ? String((err as { code?: unknown }).code ?? "")
+      : "";
+
+  if (/failed to fetch|networkerror|load failed|fetch failed/i.test(message)) {
+    return "Could not reach the server. Check your connection and try again.";
+  }
+  if (code === "23505") return "That index number is already in use.";
+  if (code === "42501") return "You do not have permission to change this record.";
+  if (message && message !== "{}" && message !== "null") return message;
+
+  return fallback;
+}
 
 /* ─────────────────────────── SQL window (read-only) ─────────────────────────── */
 
@@ -615,6 +639,8 @@ export default function StudentDetailsPage() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [school, setSchool] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
+  const [lookupError, setLookupError] = useState("");
+  const [saveError, setSaveError] = useState("");
   const [saved, setSaved] = useState<StudentDetails | null>(null);
   const [active, setActive] = useState<Field | null>(null);
 
@@ -648,6 +674,7 @@ export default function StudentDetailsPage() {
     e.preventDefault();
     const next: FormErrors = {};
     const cleanedIndex = indexNumber.trim().toUpperCase();
+    setLookupError("");
     if (!cleanedIndex) next.indexNumber = "Enter your index number";
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -658,13 +685,15 @@ export default function StudentDetailsPage() {
       // Exact match: `%` and `_` are plain characters here, not wildcards.
       const { data, error } = await supabase
         .from("students")
-        .select("id,index_number,name,phone_number,school")
+        .select("id,index_number,name,phone_number,school,batch")
         .eq("index_number", cleanedIndex)
         .maybeSingle();
 
       if (error) throw error;
       if (!data) {
-        toast.error("No student found with that index number.");
+        setLookupError(
+          "No student found with that index number. Check it and try again — index numbers look like 27FR0001.",
+        );
         setStep("lookup");
         return;
       }
@@ -676,10 +705,11 @@ export default function StudentDetailsPage() {
       setSchool(row.school ?? "");
       setStep("form");
     } catch (err: unknown) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong. Check your connection and try again.",
+      setLookupError(
+        describeError(
+          err,
+          "Could not look up your record. Check your connection and try again.",
+        ),
       );
       setStep("lookup");
     }
@@ -704,6 +734,7 @@ export default function StudentDetailsPage() {
     e.preventDefault();
     if (!validateDetails()) return;
 
+    setSaveError("");
     setStep("submitting");
 
     try {
@@ -719,8 +750,8 @@ export default function StudentDetailsPage() {
       // Fetch the canonical row so the UUID is always available for the FK.
       const { data: studentRow, error: studentError } = await supabase
         .from("students")
-        .select("id,index_number,name,phone_number,school")
-        .eq("index_number", indexNumber.trim())
+          .select("id,index_number,name,phone_number,school,batch")
+          .eq("index_number", indexNumber.trim())
         .single();
 
       if (studentError) throw studentError;
@@ -731,10 +762,8 @@ export default function StudentDetailsPage() {
       setSaved(studentRow as StudentDetails);
       setStep("success");
     } catch (err: unknown) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : "Could not save your details. Try again.",
+      setSaveError(
+        describeError(err, "Could not save your details. Try again."),
       );
       setStep("form");
     }
@@ -746,6 +775,7 @@ export default function StudentDetailsPage() {
     const details = [
       { label: "Name", value: saved.name },
       { label: "Index number", value: saved.index_number },
+      { label: "Batch", value: String(saved.batch) },
       { label: "Phone", value: saved.phone_number },
       { label: "School", value: saved.school },
     ];
@@ -846,7 +876,10 @@ export default function StudentDetailsPage() {
               id="name"
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (saveError) setSaveError("");
+              }}
               {...focusProps("name")}
               autoComplete="name"
               disabled={isBusy}
@@ -865,7 +898,10 @@ export default function StudentDetailsPage() {
               type="tel"
               inputMode="numeric"
               value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
+              onChange={(e) => {
+                setPhoneNumber(e.target.value);
+                if (saveError) setSaveError("");
+              }}
               {...focusProps("phone")}
               autoComplete="tel"
               disabled={isBusy}
@@ -886,7 +922,10 @@ export default function StudentDetailsPage() {
               id="school"
               type="text"
               value={school}
-              onChange={(e) => setSchool(e.target.value)}
+              onChange={(e) => {
+                setSchool(e.target.value);
+                if (saveError) setSaveError("");
+              }}
               {...focusProps("school")}
               placeholder="Enter school name"
               autoComplete="organization"
@@ -896,6 +935,15 @@ export default function StudentDetailsPage() {
             />
             {errors.school && <p className={fieldError}>{errors.school}</p>}
           </div>
+
+          {saveError && (
+            <p
+              role="alert"
+              className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-snug text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+            >
+              {saveError}
+            </p>
+          )}
 
           <button
             type="submit"

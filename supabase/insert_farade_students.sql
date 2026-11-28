@@ -1,9 +1,10 @@
 -- One-off data load: 32 Farade students.
 -- Run this in the Supabase SQL editor (or psql) whenever you are ready.
 --
--- index_number is filled in automatically by the set_index_number trigger
--- (institute 'farade' -> fr_seq -> FR0001, FR0002, ...), so it is deliberately
--- not part of the column list below. Duplicate phone numbers are allowed.
+-- index_number is filled in automatically by the batch index trigger
+-- (institute 'farade' + batch 2027 -> 27FR0001, 27FR0002, ...), so it is
+-- deliberately not part of the column list below. batch defaults to 2027.
+-- Duplicate phone numbers are allowed.
 --
 -- Note: 'Zuha' has a 12-digit number that is not a Sri Lankan 07 mobile.
 -- It will insert fine here (no phone constraint on the table), but

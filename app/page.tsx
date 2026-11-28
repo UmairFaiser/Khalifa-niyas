@@ -7,6 +7,8 @@ import { createClient } from "@/utils/supabase/client";
 
 type Institute = "maxicon" | "sigma" | "sasik" | "farade" | "online";
 
+type Batch = 2027 | 2028;
+
 const INSTITUTE_OPTIONS: { value: Institute; label: string }[] = [
   { value: "maxicon", label: "Maxicon" },
   { value: "sigma", label: "Sigma" },
@@ -15,10 +17,13 @@ const INSTITUTE_OPTIONS: { value: Institute; label: string }[] = [
   { value: "online", label: "Online" },
 ];
 
+const BATCH_OPTIONS: Batch[] = [2027, 2028];
+
 type FormErrors = {
   name?: string;
   phoneNumber?: string;
   institute?: string;
+  batch?: string;
 };
 
 type FormState = "form" | "submitting" | "success" | "error";
@@ -54,6 +59,7 @@ export default function Home() {
   const [name, setName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [institute, setInstitute] = useState<Institute | "">("");
+  const [batch, setBatch] = useState<Batch | "">(2027);
   const [errors, setErrors] = useState<FormErrors>({});
   const [formState, setFormState] = useState<FormState>("form");
   const [indexNumber, setIndexNumber] = useState("");
@@ -77,6 +83,8 @@ export default function Home() {
 
     if (!institute) next.institute = "Choose an institute";
 
+    if (!batch) next.batch = "Choose a batch";
+
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -94,6 +102,7 @@ export default function Home() {
           name: name.trim(),
           phone_number: cleanPhone(phoneNumber),
           institute: institute as Institute,
+          batch: batch as Batch,
         })
         .select("index_number, name")
         .single();
@@ -124,6 +133,7 @@ export default function Home() {
     setName("");
     setPhoneNumber("");
     setInstitute("");
+    setBatch(2027);
     // let the form render, then jump straight to the first field
     setTimeout(() => nameRef.current?.focus(), 0);
   };
@@ -278,6 +288,39 @@ export default function Home() {
             ))}
           </div>
           {errors.institute && <p className={fieldError}>{errors.institute}</p>}
+        </fieldset>
+
+        {/* Batch */}
+        <fieldset disabled={isSubmitting}>
+          <legend className={label}>Batch</legend>
+          <div className="flex flex-wrap gap-2">
+            {BATCH_OPTIONS.map((year) => (
+              <label key={year} className="relative">
+                <input
+                  type="radio"
+                  name="batch"
+                  value={year}
+                  checked={batch === year}
+                  onChange={() => setBatch(year)}
+                  className="peer sr-only"
+                />
+                <span
+                  className={
+                    "block cursor-pointer select-none rounded-full bg-gray-100 px-4 py-2 text-sm font-medium text-gray-1200 tabular-nums " +
+                    "[box-shadow:var(--shadow-border)] " +
+                    "transition-[transform,background-color,color] duration-150 " +
+                    "active:scale-[0.96] " +
+                    "peer-checked:bg-gray-1200 peer-checked:text-gray-background peer-checked:[box-shadow:none] " +
+                    "peer-focus-visible:ring-2 peer-focus-visible:ring-focus-ring peer-focus-visible:ring-offset-2 " +
+                    "peer-disabled:opacity-60 peer-disabled:cursor-not-allowed"
+                  }
+                >
+                  {year}
+                </span>
+              </label>
+            ))}
+          </div>
+          {errors.batch && <p className={fieldError}>{errors.batch}</p>}
         </fieldset>
 
         {/* Submit */}

@@ -53,7 +53,7 @@ function QuoteMark({ small = false }: { small?: boolean }) {
   );
 }
 
-function CompactCard({ item, index }: { item: Row; index: number }) {
+export function CompactCard({ item, index }: { item: Row; index: number }) {
   return (
     <figure
       className="flex h-56 w-64 flex-col overflow-hidden rounded-2xl bg-gray-100"
