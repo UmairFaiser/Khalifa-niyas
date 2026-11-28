@@ -35,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           {children}
           <SpeedInsights />
+          <Analytics />
           <Toaster
             position="top-center"
             theme="system"
