@@ -2200,7 +2200,7 @@ export default function Page() {
                   style={{
                     position: 'absolute', inset: 0, pointerEvents: 'none', borderRadius: radiusCss,
                     WebkitMaskImage: `url("${maskUrl}")`, maskImage: `url("${maskUrl}")`,
-                    WebkitMaskMode: 'alpha', maskMode: 'alpha',
+                    maskMode: 'alpha',
                     WebkitMaskSize: '100% 100%', maskSize: '100% 100%',
                     WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat',
                     background: FOIL_BG[spotFinish],
@@ -2216,7 +2216,7 @@ export default function Page() {
                   style={{
                     position: 'absolute', inset: 0, pointerEvents: 'none', borderRadius: radiusCss,
                     WebkitMaskImage: `url("${maskUrl}")`, maskImage: `url("${maskUrl}")`,
-                    WebkitMaskMode: 'alpha', maskMode: 'alpha',
+                    maskMode: 'alpha',
                     WebkitMaskSize: '100% 100%', maskSize: '100% 100%',
                     WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat',
                     mixBlendMode: 'screen',

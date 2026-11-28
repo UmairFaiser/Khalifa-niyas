@@ -89,7 +89,7 @@ export function PillNav({
             title: item.title,
             className: "pill-nav-item",
             "data-active": active ? "" : undefined,
-            "aria-current": active ? "page" : undefined,
+            "aria-current": active ? ("page" as const) : undefined,
           };
           if (item.href) {
             return createElement(Link, { ...common, href: item.href }, item.label);

@@ -1,11 +1,6 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { useState } from "react";
-
-const [isOpen, setIsOpen] = useState(false);
-
-
 
 export default function SignInDialog() {
   return (

@@ -1,2 +1,2 @@
-export types ModalStep =
+export type ModalStep =
     | "default"
