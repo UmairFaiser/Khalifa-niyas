@@ -1,14 +1,14 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
-import { saveEntry, searchStudents } from './actions'
+import { saveEntry, searchStudents } from '@/app/worksheets/actions'
 
 type Student = { id: string; name: string; index_number: string | null; institute: string }
 
 const INSTITUTES = ['maxicon', 'sigma', 'sasik', 'farade', 'online']
 
 const field =
-  'h-10 rounded-full border border-[var(--color-gray-300)] bg-[var(--color-gray-background)] px-4 text-sm text-[var(--color-gray-1200)] outline-none focus:border-[var(--color-gray-600)] focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]'
+  'h-10 rounded-full border border-[var(--color-gray-300)] bg-[var(--color-gray-background)] px-4 text-base sm:text-sm text-[var(--color-gray-1200)] outline-none focus:border-[var(--color-gray-600)] focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]'
 const label = 'text-sm text-gray-900'
 
 export default function EntryForm() {
@@ -144,8 +144,9 @@ export default function EntryForm() {
 
   return (
     <form onSubmit={submit} className="mx-auto my-auto flex w-full max-w-md flex-col gap-3 p-6">
-      <label className={`${label}`}>Worksheet number</label>
+      <label htmlFor="worksheet" className={`${label}`}>Worksheet number</label>
       <input
+        id="worksheet"
         className={field}
         inputMode="numeric"
         value={worksheet}
@@ -154,7 +155,9 @@ export default function EntryForm() {
       />
 
       <div className="flex items-center justify-between">
-        <label className={label}>{isNew ? 'New student name' : 'Student'}</label>
+        <label htmlFor="student-search" className={label}>
+          {isNew ? 'New student name' : 'Student'}
+        </label>
         {isNew && (
           <button
             type="button"
@@ -169,6 +172,7 @@ export default function EntryForm() {
       <div className="relative">
         <input
           ref={nameRef}
+          id="student-search"
           className={`${field} w-full`}
           value={query}
           onChange={e => { setQuery(e.target.value); setStudent(null) }}
@@ -212,9 +216,10 @@ export default function EntryForm() {
 
       {isNew && (
         <div className="flex flex-col gap-3 rounded-2xl border border-gray-300 p-4">
-          <label className={label}>Phone number</label>
+          <label htmlFor="phone" className={label}>Phone number</label>
           <input
             ref={phoneRef}
+            id="phone"
             className={field}
             inputMode="tel"
             value={phone}
@@ -222,8 +227,9 @@ export default function EntryForm() {
             placeholder="07X XXX XXXX"
           />
 
-          <label className={label}>Institute</label>
+          <label htmlFor="institute" className={label}>Institute</label>
           <select
+            id="institute"
             className={`${field}`}
             value={institute}
             onChange={e => setInstitute(e.target.value)}
@@ -234,8 +240,9 @@ export default function EntryForm() {
             ))}
           </select>
 
-          <label className={label}>Index number (optional)</label>
+          <label htmlFor="index-number" className={label}>Index number (optional)</label>
           <input
+            id="index-number"
             className={field}
             value={indexNumber}
             onChange={e => setIndexNumber(e.target.value)}
@@ -243,9 +250,10 @@ export default function EntryForm() {
         </div>
       )}
 
-      <label className={label}>Marks (out of 10)</label>
+      <label htmlFor="marks" className={label}>Marks (out of 10)</label>
       <input
         ref={marksRef}
+        id="marks"
         className={field}
         type="number"
         min={0}

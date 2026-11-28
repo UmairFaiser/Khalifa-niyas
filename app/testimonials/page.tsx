@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
-import { TestimonialsBoard, type Row } from "./board";
+import { createClient } from "@/lib/supabase/server";
+import { TestimonialsBoard, type Row } from "@/components/testimonials/board";
 
 export const metadata: Metadata = {
   title: "Testimonials | ICT with Khalifa Niyas",

@@ -1,4 +1,4 @@
-import { SiteNav, type NavItem } from '@/components/site-nav';
+import { SiteNav, type NavItem } from '@/components/layout/site-nav';
 
 export default function WorksheetNav({
   sheets,

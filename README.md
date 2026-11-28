@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Khalifa Niyas — student platform
 
-## Getting Started
+Student registration, record updates, testimonials, worksheet marks and the
+worksheet leaderboard for the A/L ICT classes.
 
-First, run the development server:
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cd khalifa-niyas
+pnpm install
+pnpm dev          # http://localhost:3000
+pnpm build        # production build (also runs the type checker)
+pnpm lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Copy `.env.example` to `.env.local` and fill in the two Supabase values.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Routes
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| URL | What it does | Auth |
+| --- | --- | --- |
+| `/` | Student registration → index number | public |
+| `/details` | Look up a record, add school / fix name and phone | public |
+| `/students` | Full student database with per-column filters | **public** |
+| `/testimonials` | Published testimonials board | public |
+| `/testimonials/manage` | Moderate submitted testimonials | admin |
+| `/worksheets` | Overall / per-worksheet leaderboard | public |
+| `/worksheets/add` | Enter marks for a student | admin |
+| `/login` | Admin sign-in | — |
+| `/landing-page` | Marketing page (unlinked from the app) | public |
 
-## Learn More
+Design labs live in `app/(labs)/` — `/bookmark`, `/scatter`, `/break`,
+`/sign-in-dialog`. They render in `next dev` and return 404 in production.
 
-To learn more about Next.js, take a look at the following resources:
+## Structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+app/                     routes only (pages, layouts, server actions)
+  (labs)/                design tools, guarded by (labs)/layout.tsx
+components/              UI by domain: layout, students, testimonials,
+                         leaderboard, signature-pad, worksheets, motion,
+                         skeletons
+lib/                     supabase clients, fast-grid, genie animation
+docs/                    architecture, Supabase notes, data-model notes
+supabase/migrations/     ordered SQL migrations
+supabase/seed/           one-off data imports (not migrations)
+public/images|fonts|badges
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`@/*` maps to the project root, so `@/lib/supabase/client`,
+`@/components/leaderboard/...` and `@/app/worksheets/actions` all resolve.
 
-## Deploy on Vercel
+## Reading
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `docs/ARCHITECTURE.md` — route/feature map and the conventions in use.
+- `docs/HOW_STUDENTS_TABLE_WORKS.md` — the students table and index format.
+- `docs/SUPABASE.md` — clients, RPCs, migrations and how to apply them.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy
+
+Vercel builds this folder (`khalifa-niyas/`), not the repository root.
+`middleware.ts` is not wired yet, so session refresh / route protection is
+per-page: `app/worksheets/add`, `app/testimonials/manage` and the server
+actions check the user themselves.

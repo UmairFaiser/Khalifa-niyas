@@ -3,7 +3,7 @@
 // Temporary /break harness for CompactCard. Delete this folder when done.
 // Adds only: labels, fixed container widths, fixture props.
 // Update this import to wherever TestimonialsBoard lives in your app.
-import { CompactCard, type Row } from "@/app/testimonials/board";
+import { CompactCard, type Row } from "@/components/testimonials/board";
 
 // Swap in a real stroke sample from your DB. Every scenario shares it, so
 // signature rendering is the constant and the text is the variable.

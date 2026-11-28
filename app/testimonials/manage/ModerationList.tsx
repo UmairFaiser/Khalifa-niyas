@@ -2,8 +2,8 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { PillNav, type PillNavItem } from "@/components/site-nav";
-import { TestimonialSignature } from "@/components/testimonial-signature";
+import { PillNav, type PillNavItem } from "@/components/layout/site-nav";
+import { TestimonialSignature } from "@/components/testimonials/testimonial-signature";
 import { setTestimonialStatus, type TestimonialStatus } from "../actions";
 
 export type ModerationItem = {

@@ -142,9 +142,6 @@ const CSS = `
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
-  -webkit-font-smoothing: antialiased;
-  user-select: none;
-  -webkit-user-select: none;
 }
 .pill-nav::-webkit-scrollbar { display: none; }
 .pill-nav-highlight {

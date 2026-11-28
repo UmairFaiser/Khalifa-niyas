@@ -12,6 +12,7 @@
     "@base-ui/react": "^1.8.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.116.0",
+    "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
     "boneyard-js": "^1.10.0",
     "dialkit": "^2.2.1",

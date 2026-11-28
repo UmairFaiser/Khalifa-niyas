@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 
 type Institute = "maxicon" | "sigma" | "sasik" | "farade" | "online";
 
@@ -86,6 +86,16 @@ export default function Home() {
     if (!batch) next.batch = "Choose a batch";
 
     setErrors(next);
+
+    const firstInvalid: [keyof FormErrors, string][] = [
+      ["name", "#name"],
+      ["phoneNumber", "#phoneNumber"],
+      ["institute", 'input[name="institute"]'],
+      ["batch", 'input[name="batch"]'],
+    ];
+    const target = firstInvalid.find(([key]) => next[key]);
+    if (target) document.querySelector<HTMLElement>(target[1])?.focus();
+
     return Object.keys(next).length === 0;
   };
 
@@ -143,11 +153,12 @@ export default function Home() {
   if (formState === "success") {
     return (
       <main className="min-h-dvh flex items-center justify-center px-5 py-6">
-        <section
-          aria-live="polite"
-          className="w-full max-w-sm text-center motion-safe:animate-[fadeInUp_0.35s_cubic-bezier(0.2,0,0,1)_both]"
-        >
-          <h1 className="text-2xl font-bold text-gray-1200 leading-tight text-wrap-balance">
+        <section className="w-full max-w-sm text-center motion-safe:animate-[fadeInUp_0.35s_cubic-bezier(0.2,0,0,1)_both]">
+          <h1
+            autoFocus
+            tabIndex={-1}
+            className="text-2xl font-bold text-gray-1200 leading-tight text-balance"
+          >
             {studentName} is registered
           </h1>
 
@@ -171,7 +182,7 @@ export default function Home() {
                 "inset 0 0 0 1px oklch(0.8 0.12 85 / 0.25), 0 1px 2px oklch(0.7 0.15 75 / 0.05)",
             }}
           >
-            <p className="text-sm leading-snug text-wrap-pretty">
+            <p className="text-sm leading-snug text-pretty">
               <strong className="font-semibold">Save this number.</strong>{" "}
               It&rsquo;s needed to submit every worksheet and get marks.
             </p>
@@ -180,7 +191,6 @@ export default function Home() {
           <button
             type="button"
             onClick={resetForm}
-            autoFocus
             className={`${buttonBase} mt-5 bg-gray-1200 text-gray-background hover:bg-gray-1100`}
             style={{
               boxShadow:
@@ -258,7 +268,10 @@ export default function Home() {
         </div>
 
         {/* Institute */}
-        <fieldset disabled={isSubmitting}>
+        <fieldset
+          disabled={isSubmitting}
+          aria-describedby={errors.institute ? "institute-error" : undefined}
+        >
           <legend className={label}>Institute</legend>
           <div className="flex flex-wrap gap-2">
             {INSTITUTE_OPTIONS.map((opt) => (
@@ -287,11 +300,18 @@ export default function Home() {
               </label>
             ))}
           </div>
-          {errors.institute && <p className={fieldError}>{errors.institute}</p>}
+          {errors.institute && (
+            <p id="institute-error" className={fieldError}>
+              {errors.institute}
+            </p>
+          )}
         </fieldset>
 
         {/* Batch */}
-        <fieldset disabled={isSubmitting}>
+        <fieldset
+          disabled={isSubmitting}
+          aria-describedby={errors.batch ? "batch-error" : undefined}
+        >
           <legend className={label}>Batch</legend>
           <div className="flex flex-wrap gap-2">
             {BATCH_OPTIONS.map((year) => (
@@ -320,7 +340,11 @@ export default function Home() {
               </label>
             ))}
           </div>
-          {errors.batch && <p className={fieldError}>{errors.batch}</p>}
+          {errors.batch && (
+            <p id="batch-error" className={fieldError}>
+              {errors.batch}
+            </p>
+          )}
         </fieldset>
 
         {/* Submit */}

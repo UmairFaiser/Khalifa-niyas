@@ -23,7 +23,7 @@ import {
 import type { Transition } from "motion/react";
 import { Eraser, Play, Redo2, Square, Undo2 } from "lucide-react";
 import { useTheme } from "next-themes";
-import { motionTokens } from "../lib/motion-tokens";
+import { motionTokens } from "../motion/tokens";
 import styles from "./signature-pad.module.css";
 
 export interface InkPoint {

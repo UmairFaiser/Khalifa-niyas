@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import { Dialog } from "@base-ui/react/dialog";
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 import {
   SignaturePad,
   signatureToSvg,
   strokePath,
-} from "@/components/arc/signature-pad/signature-pad";
-import type { InkStroke } from "@/components/arc/signature-pad/signature-pad";
-import { inkFill } from "@/components/testimonial-signature";
+} from "@/components/signature-pad/signature-pad";
+import type { InkStroke } from "@/components/signature-pad/signature-pad";
+import { inkFill } from "@/components/testimonials/testimonial-signature";
 
 type Student = {
   id: string;
@@ -112,6 +113,7 @@ export function StudentTestimonialDialog({
   onOpenChange,
 }: Props) {
   const supabase = createClient();
+  const reduced = useReducedMotion();
 
   const [testimonial, setTestimonial] = useState("");
   const [signatureStrokes, setSignatureStrokes] = useState<InkStroke[]>([]);
@@ -123,6 +125,13 @@ export function StudentTestimonialDialog({
 
   useEffect(() => {
     if (!open || !submitted) return;
+
+    // No typewriter under reduced motion: show the finished testimonial.
+    if (reduced) {
+      setAnimatedText(testimonial);
+      setShowSignature(true);
+      return;
+    }
 
     let index = 0;
     let signatureTimer: number | undefined;
@@ -141,7 +150,7 @@ export function StudentTestimonialDialog({
       window.clearInterval(interval);
       if (signatureTimer !== undefined) window.clearTimeout(signatureTimer);
     };
-  }, [open, submitted, testimonial]);
+  }, [open, submitted, testimonial, reduced]);
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (loading) return;
@@ -261,12 +270,12 @@ export function StudentTestimonialDialog({
                     id="student-testimonial"
                     value={testimonial}
                     onChange={(event) => setTestimonial(event.target.value)}
-                    placeholder="Tell us about your experience..."
+                    placeholder="Tell us about your experience…"
                     rows={4}
                     maxLength={1000}
                     required
                     disabled={loading}
-                    className="min-h-28 w-full resize-none rounded-2xl bg-gray-200 px-4 py-3 text-sm leading-6 text-gray-1200 placeholder:text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-800"
+                    className="min-h-28 w-full resize-none rounded-2xl bg-gray-200 px-4 py-3 text-base leading-6 text-gray-1200 sm:text-sm placeholder:text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-800"
                   />
                   <p className="mt-1 text-right text-xs text-gray-1000">
                     {testimonial.length}/1000
@@ -299,26 +308,27 @@ export function StudentTestimonialDialog({
 
                 <button
                   type="submit"
-                  disabled={
-                    loading ||
-                    testimonial.trim().length < 10 ||
-                    !signatureStrokes.length
-                  }
+                  disabled={loading}
                   className={`${buttonBase} bg-gray-1200 text-gray-background disabled:opacity-50`}
                   style={{ boxShadow: "var(--shadow-custom)" }}
                 >
-                  {loading ? "Submitting..." : "Submit testimonial"}
+                  {loading ? "Submitting…" : "Submit testimonial"}
                 </button>
               </form>
             ) : (
               <div className="py-1">
                 <div className="rounded-2xl border border-gray-400 bg-preview-bg p-5">
-                  <p className="min-h-16 whitespace-pre-wrap text-sm leading-7 text-gray-1200">
+                  <p
+                    aria-hidden="true"
+                    className="min-h-16 whitespace-pre-wrap text-sm leading-7 text-gray-1200"
+                  >
                     {animatedText}
                     {!showSignature && (
                       <span className="ml-0.5 inline-block h-4 w-px translate-y-0.5 animate-pulse bg-gray-1200" />
                     )}
                   </p>
+                  {/* The typewriter above is decoration; read the real text. */}
+                  <p className="sr-only">{testimonial.trim()}</p>
 
                   {showSignature && (
                     <div className="mt-6 border-t border-gray-400 pt-4 motion-safe:animate-[fadeInUp_0.35s_ease-out_both]">
@@ -331,16 +341,15 @@ export function StudentTestimonialDialog({
                   )}
                 </div>
 
-                {showSignature && (
-                  <button
-                    type="button"
-                    onClick={() => handleOpenChange(false)}
-                    className={`${buttonBase} mt-5 bg-gray-1200 text-gray-background`}
-                    style={{ boxShadow: "var(--shadow-custom)" }}
-                  >
-                    Done
-                  </button>
-                )}
+                {/* Always available: the animation must not gate the exit. */}
+                <button
+                  type="button"
+                  onClick={() => handleOpenChange(false)}
+                  className={`${buttonBase} mt-5 bg-gray-1200 text-gray-background`}
+                  style={{ boxShadow: "var(--shadow-custom)" }}
+                >
+                  Done
+                </button>
               </div>
             )}
           </div>

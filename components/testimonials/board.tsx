@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { TestimonialSignature } from "@/components/testimonial-signature";
+import { TestimonialSignature } from "@/components/testimonials/testimonial-signature";
 import { DitherHeading } from "./dither";
 
 export type Row = {
@@ -164,7 +164,7 @@ function TraceHeader() {
         <DitherHeading text="What students say" mode="lens" />
       </div>
       <p
-        className="board-rise mx-auto mt-4 max-w-xl text-sm leading-6 text-text-paragraph text-wrap-pretty"
+        className="board-rise mx-auto mt-4 max-w-xl text-sm leading-6 text-text-paragraph text-pretty"
         style={{ "--i": 16 } as CSSProperties}
       >
         See what students say about our classes.

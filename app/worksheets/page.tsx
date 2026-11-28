@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { createClient } from '@/utils/supabase/server';
+import { createClient } from '@/lib/supabase/server';
 import Leaderboard, { type Player } from '@/components/leaderboard/Leaderboard';
 import WorksheetNav from '@/components/leaderboard/WorksheetNav';
 import LeaderboardTable, { type Row } from '@/components/leaderboard/LeaderboardTable';

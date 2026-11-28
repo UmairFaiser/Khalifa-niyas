@@ -4,9 +4,9 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { toast } from "sonner";
-import { StudentTestimonialDialog } from "@/components/student-testimonial-dialog";
+import { StudentTestimonialDialog } from "@/components/students/student-testimonial-dialog";
 import { createGenie, type Rect } from "@/lib/genie";
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 
 type StudentDetails = {
   id: string;
@@ -201,7 +201,7 @@ function buildSql(
 
 const light =
   "relative grid size-3 place-items-center rounded-full border " +
-  "before:absolute before:-inset-1 transition-[filter] duration-100 active:brightness-90 " +
+  "before:absolute before:-inset-1.5 transition-[filter] duration-100 active:brightness-90 " +
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-1200/30 focus-visible:ring-offset-1";
 
 const glyph =
@@ -210,7 +210,7 @@ const glyph =
 // The real macOS colours. Red and yellow both send the window to the Dock.
 function TrafficLights({ onMinimise }: { onMinimise: () => void }) {
   return (
-    <div className="group flex select-none items-center gap-2">
+    <div className="group flex select-none items-center gap-3">
       <button
         type="button"
         onClick={onMinimise}
@@ -675,7 +675,10 @@ export default function StudentDetailsPage() {
     const cleanedIndex = indexNumber.trim().toUpperCase();
     if (!cleanedIndex) next.indexNumber = "Enter your index number";
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0) {
+      indexRef.current?.focus();
+      return;
+    }
 
     setStep("submitting");
 
@@ -726,6 +729,15 @@ export default function StudentDetailsPage() {
     else if (school.trim().length < 2)
       next.school = "Enter the full school name";
     setErrors(next);
+
+    const firstInvalid: [keyof FormErrors, string][] = [
+      ["name", "#name"],
+      ["phoneNumber", "#phoneNumber"],
+      ["school", "#school"],
+    ];
+    const target = firstInvalid.find(([key]) => next[key]);
+    if (target) document.querySelector<HTMLElement>(target[1])?.focus();
+
     return Object.keys(next).length === 0;
   };
 
@@ -778,11 +790,12 @@ export default function StudentDetailsPage() {
 
     return (
       <Shell lines={lines} active={null} result={saved} genie={genie}>
-        <section
-          aria-live="polite"
-          className="w-full max-w-sm motion-safe:animate-[fadeInUp_0.35s_cubic-bezier(0.2,0,0,1)_both]"
-        >
-          <h1 className="mb-5 text-center text-2xl font-[350] tracking-tight dark:text-green-300 text-green-700">
+        <section className="w-full max-w-sm motion-safe:animate-[fadeInUp_0.35s_cubic-bezier(0.2,0,0,1)_both]">
+          <h1
+            autoFocus
+            tabIndex={-1}
+            className="mb-5 text-center text-2xl font-[350] tracking-tight dark:text-green-300 text-green-700"
+          >
             <span className="rounded-full bg-green-600/20 px-5 py-1.5">
               Details saved
             </span>
@@ -813,7 +826,6 @@ export default function StudentDetailsPage() {
           <button
             type="button"
             onClick={handleEdit}
-            autoFocus
             className={`${buttonBase} mt-5 bg-gray-1200 text-gray-background`}
             style={{ boxShadow: "var(--shadow-custom)" }}
           >
@@ -856,7 +868,7 @@ export default function StudentDetailsPage() {
   if (step === "form" || (step === "submitting" && Boolean(name))) {
     return (
       <Shell lines={lines} active={active} result={null} genie={genie}>
-        <h1 className="text-4xl tracking-tighter mb-10 font-190 text-center text-gray-1200 text-wrap-balance">
+        <h1 className="text-4xl tracking-tighter mb-10 text-center text-gray-1200 text-balance">
           {name}'s <span className="text-gray-1000 font-[450]">details</span>
         </h1>
         <form
@@ -879,9 +891,14 @@ export default function StudentDetailsPage() {
               autoComplete="name"
               disabled={isBusy}
               aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? "name-error" : undefined}
               className={`${inputBase} ${errors.name ? inputError : ""}`}
             />
-            {errors.name && <p className={fieldError}>{errors.name}</p>}
+            {errors.name && (
+              <p id="name-error" className={fieldError}>
+                {errors.name}
+              </p>
+            )}
           </div>
 
           <div>
@@ -899,12 +916,16 @@ export default function StudentDetailsPage() {
               {...focusProps("phone")}
               autoComplete="tel"
               disabled={isBusy}
+              aria-invalid={!!errors.phoneNumber}
+              aria-describedby={errors.phoneNumber ? "phone-error" : undefined}
               className={`${inputBase} tabular-nums ${
                 errors.phoneNumber ? inputError : ""
               }`}
             />
             {errors.phoneNumber && (
-              <p className={fieldError}>{errors.phoneNumber}</p>
+              <p id="phone-error" className={fieldError}>
+                {errors.phoneNumber}
+              </p>
             )}
           </div>
 
@@ -924,9 +945,14 @@ export default function StudentDetailsPage() {
               autoComplete="organization"
               disabled={isBusy}
               aria-invalid={!!errors.school}
+              aria-describedby={errors.school ? "school-error" : undefined}
               className={`${inputBase} ${errors.school ? inputError : ""}`}
             />
-            {errors.school && <p className={fieldError}>{errors.school}</p>}
+            {errors.school && (
+              <p id="school-error" className={fieldError}>
+                {errors.school}
+              </p>
+            )}
           </div>
 
           <button
@@ -944,10 +970,10 @@ export default function StudentDetailsPage() {
 
   return (
     <Shell lines={lines} active={active} result={null} genie={genie}>
-      <h1 className="text-4xl tracking-tighter mb-3 font-[450] text-center text-gray-1200 text-wrap-balance">
+      <h1 className="text-4xl tracking-tighter mb-3 font-[450] text-center text-gray-1200 text-balance">
         Find your record
       </h1>
-      <p className="mb-8 text-sm text-text-paragraph text-center text-wrap-pretty max-w-sm">
+      <p className="mb-8 text-sm text-text-paragraph text-center text-pretty max-w-sm">
         Enter the index number that was given to you. Then add your school,
         update your name and phone number if needed.
       </p>
@@ -972,12 +998,15 @@ export default function StudentDetailsPage() {
             autoCapitalize="characters"
             disabled={isBusy}
             aria-invalid={!!errors.indexNumber}
+            aria-describedby={errors.indexNumber ? "index-error" : undefined}
             className={`${inputBase} font-mono tabular-nums ${
               errors.indexNumber ? inputError : ""
             }`}
           />
           {errors.indexNumber && (
-            <p className={fieldError}>{errors.indexNumber}</p>
+            <p id="index-error" className={fieldError}>
+              {errors.indexNumber}
+            </p>
           )}
         </div>
 

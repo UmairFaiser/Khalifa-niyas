@@ -1,7 +1,6 @@
 import FoilCard from './FoilCard';
 import './Leaderboard.css';
 import type { ReactNode } from 'react';
-import './Leaderboard.css';
 
 export type Player = { name: string; marks: number; rank?: number };
 

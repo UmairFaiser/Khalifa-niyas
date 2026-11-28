@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { createClient } from '@/utils/supabase/server'
-import EntryForm from '../EntryForm'
+import { createClient } from '@/lib/supabase/server'
+import EntryForm from '@/components/worksheets/entry-form'
 
 export default async function AddMarksPage() {
   const supabase = createClient(await cookies())

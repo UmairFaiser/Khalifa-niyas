@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 import { Grid, type Rows, type Row } from "@/lib/fast-grid";
 import { Skeleton } from "boneyard-js/react";
 import { toast } from "sonner";
-import { PillNav, type PillNavItem } from "@/components/site-nav";
+import { PillNav, type PillNavItem } from "@/components/layout/site-nav";
 
 type StudentRow = {
   id: string;
@@ -230,7 +230,7 @@ export default function StudentsPage() {
           style={{ animationFillMode: "both" }}
         >
           <div className="min-w-0">
-            <h1 className="text-2xl tracking-tighter sm:text-3xl font-medium text-gray-1200 text-wrap-balance leading-tight [word-spacing:0.15em]">
+            <h1 className="text-2xl tracking-tighter sm:text-3xl font-medium text-gray-1200 text-balance leading-tight [word-spacing:0.15em]">
               Student Database
             </h1>
           </div>
@@ -305,7 +305,7 @@ export default function StudentsPage() {
           )}
         </div>
 
-        <p className="mt-4 text-xs text-center text-gray-1000 leading-relaxed text-wrap-pretty max-w-xl mx-auto">
+        <p className="mt-4 text-xs text-center text-gray-1000 leading-relaxed text-pretty max-w-xl mx-auto">
           Tip: use the Filter inputs above each column for per-column search, or
           the sort arrow ↕ next to them. Click the headers’ arrow buttons to
           sort ascending / descending.

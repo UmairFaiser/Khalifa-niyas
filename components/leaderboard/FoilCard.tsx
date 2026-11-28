@@ -231,7 +231,7 @@ export default function FoilCard({ place, name, marks }: FoilCardProps) {
     >
       <article ref={cardRef} className="card">
         <div className="artwork">
-          <img className="portrait" draggable={false} src="/portrait.svg" width={264} height={360} alt="" />
+          <img className="portrait" draggable={false} src="/badges/portrait.svg" width={264} height={360} alt="" />
           <div className="identity">
             <strong>{name}</strong>
             <span>Marks: {marks}</span>
@@ -239,8 +239,8 @@ export default function FoilCard({ place, name, marks }: FoilCardProps) {
           <div className="caption">
             <span>{label}</span>
           </div>
-          <img className="badge badge-aave" src="/aave.svg" draggable={false} alt="" />
-          <img className="badge badge-cat" src="/cat.svg" draggable={false} alt="" />
+          <img className="badge badge-aave" src="/badges/aave.svg" draggable={false} alt="" />
+          <img className="badge badge-cat" src="/badges/cat.svg" draggable={false} alt="" />
           <canvas ref={canvasRef} className="foil" aria-hidden="true" />
         </div>
       </article>

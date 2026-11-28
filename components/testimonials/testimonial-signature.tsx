@@ -4,12 +4,12 @@ import { useMemo } from "react";
 import {
   inkColorValue,
   strokePath,
-} from "@/components/arc/signature-pad/signature-pad";
+} from "@/components/signature-pad/signature-pad";
 import type {
   InkColor,
   InkStroke,
   InkWidth,
-} from "@/components/arc/signature-pad/signature-pad";
+} from "@/components/signature-pad/signature-pad";
 
 const COLORS: InkColor[] = ["black", "blue", "violet", "white"];
 const WIDTHS: InkWidth[] = ["fine", "medium", "bold"];
