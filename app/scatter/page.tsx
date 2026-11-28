@@ -8,16 +8,20 @@ import {
   layoutGridText,
   paintScatterField,
   rgbStr,
+  mixRgb,
   hash,
   clamp01,
   type RGB,
+  type ScatterCell,
   type ScatterPalette,
   type GridMetrics,
   type GridTextItem,
+  type GridTextLayout,
 } from './scatter-field'
 
 const USER_FONT = 'ScatterUserFont'
-const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace'
+const MONO =
+  'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace'
 
 const CHARSETS: Record<string, string> = {
   reference:
@@ -28,27 +32,128 @@ const CHARSETS: Record<string, string> = {
   letters: 'abcdefghijklmnopqrstuvwxyz',
   code: '{}[]()<>/\\|;:=+-*&^%$#@!?~.,_',
   binary: '01',
-  kana: 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン',
+  kana:
+    'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン',
   dots: '·.:•∙˙',
 }
 
 function hexToRgb(hex: string): RGB {
   let h = hex.trim().replace('#', '')
-  if (h.length === 3) h = h.split('').map(x => x + x).join('')
+  if (h.length === 3) h = h.split('').map((x) => x + x).join('')
   const n = parseInt(h, 16)
   if (Number.isNaN(n)) return [128, 128, 128]
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 
+interface Scene {
+  canvas: HTMLCanvasElement
+  ctx: CanvasRenderingContext2D
+  bg: HTMLCanvasElement
+  cells: ScatterCell[]
+  layout: GridTextLayout
+  palette: ScatterPalette
+  fam: string
+  fs: number
+  weight: string
+  decodeChars: string[]
+  seed: number
+  dpr: number
+  W: number
+  H: number
+  cursorCfg: {
+    enabled: boolean
+    radius: number
+    strength: number
+    smoothing: number
+    swapRate: number
+  }
+}
+
+function drawScene(
+  scene: Scene,
+  now: number,
+  prog: number,
+  mouse: { x: number; y: number },
+) {
+  const {
+    canvas, ctx, bg, cells, layout, palette, fam, fs,
+    weight, decodeChars, seed, dpr, cursorCfg,
+  } = scene
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+  ctx.drawImage(bg, 0, 0)
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.textBaseline = 'alphabetic'
+  ctx.textAlign = 'center'
+
+  // ── decode-settled text glyphs ────────────────────────
+  const frame = Math.floor(now / 80)
+  for (const g of layout.glyphs) {
+    if (g.ch === ' ') continue
+    if (prog >= g.thr) {
+      ctx.font = `${g.weight ?? '700'} ${g.size}px ${fam}`
+      ctx.fillStyle = rgbStr(palette.text)
+      ctx.fillText(g.ch, g.cx, g.cy)
+    } else {
+      const ch =
+        decodeChars[
+          Math.floor(
+            hash(Math.round(g.cx), Math.round(g.cy), seed, 20 + frame) *
+              decodeChars.length,
+          )
+        ] ?? '.'
+      ctx.font = `${weight} ${g.size}px ${fam}`
+      ctx.fillStyle = rgbStr(palette.dimB)
+      ctx.fillText(ch, g.cx, g.cy)
+    }
+  }
+
+  // ── cursor blue-swap pass ─────────────────────────────
+  if (!cursorCfg.enabled || mouse.x < -1000) return
+
+  const radius = cursorCfg.radius
+  const rad2 = radius * radius
+  const swapFrame = Math.floor(now / cursorCfg.swapRate)
+
+  for (const cell of cells) {
+    const dx = cell.cx - mouse.x
+    const dy = cell.cy - mouse.y
+    const d2 = dx * dx + dy * dy
+    if (d2 > rad2) continue
+
+    const dist = Math.sqrt(d2)
+    const fall = 1 - dist / radius
+    const t = clamp01(fall * 1.5) * cursorCfg.strength
+    if (t < 0.02) continue
+
+    // character swaps every swapRate ms, per-cell deterministic
+    const ch =
+      decodeChars[
+        Math.floor(
+          hash(
+            Math.round(cell.cx),
+            Math.round(cell.cy),
+            seed,
+            100 + swapFrame,
+          ) * decodeChars.length,
+        )
+      ] ?? '.'
+
+    ctx.font = `${cell.bold ? '700' : weight} ${fs}px ${fam}`
+    ctx.fillStyle = mixRgb(palette.background, palette.text, clamp01(t))
+    ctx.fillText(ch, cell.cx + cell.jx, cell.cy + fs * 0.33 + cell.jy)
+  }
+}
+
 export default function ScatterPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const drawRef = useRef<() => void>(() => {})
-  const replayRef = useRef<() => void>(() => {})
-  const rafRef = useRef(0)
+  const sceneRef = useRef<Scene | null>(null)
+  const mouseRef = useRef({ x: -9999, y: -9999, tx: -9999, ty: -9999 })
+  const progressRef = useRef(0)
   const startMsRef = useRef(0)
-  const progressRef = useRef(1)
-  const decodeSecRef = useRef(1.6)
   const decodeOnRef = useRef(true)
+  const decodeSecRef = useRef(1.6)
   const actionRef = useRef<(p: string) => void>(() => {})
   const fontFaceRef = useRef<FontFace | null>(null)
 
@@ -63,7 +168,8 @@ export default function ScatterPage() {
   )
 
   useEffect(() => {
-    const onResize = () => setViewport({ w: window.innerWidth, h: window.innerHeight })
+    const onResize = () =>
+      setViewport({ w: window.innerWidth, h: window.innerHeight })
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
@@ -94,12 +200,15 @@ export default function ScatterPage() {
       },
 
       scatter: {
-        charset: { type: 'select', options: ['reference', 'letters', 'code', 'binary', 'kana', 'dots'] },
+        charset: {
+          type: 'select',
+          options: ['reference', 'letters', 'code', 'binary', 'kana', 'dots'],
+        },
         fontSize: [12, 6, 28, 1],
         lineHeight: [1.45, 1, 3, 0.05],
         tracking: [0, -2, 12, 0.1],
         density: [0.96, 0, 1, 0.01],
-        spread: [150, 10, 300, 1],
+        spread: [160, 10, 300, 1],
         softness: [0.4, 0, 1, 0.01],
         center: { type: 'select', options: ['center', 'text'] },
         clump: [0, 0, 1, 0.01],
@@ -113,6 +222,14 @@ export default function ScatterPage() {
         blueSprinkle: [0, 0, 1, 0.01],
         sprinkleRadius: [6, 1, 20, 1],
         seed: [1337, 0, 9999, 1],
+      },
+
+      cursor: {
+        enabled: true,
+        radius: [180, 20, 600, 1],
+        strength: [1, 0, 2, 0.01],
+        smoothing: [0.15, 0.02, 0.5, 0.01],
+        swapRate: [60, 20, 200, 5],
       },
 
       edges: {
@@ -148,13 +265,12 @@ export default function ScatterPage() {
 
   const fam = fontState?.ok ? `"${USER_FONT}", ${MONO}` : MONO
 
-  // Keep refs fresh for the rAF loop (avoids stale closures)
-  decodeSecRef.current = n(v.textDetail.decodeSeconds)
   decodeOnRef.current = b(v.textDetail.decode)
+  decodeSecRef.current = n(v.textDetail.decodeSeconds)
 
-  // Serialize everything that affects the render
-  const rebuildKey = JSON.stringify({ v, bump, viewport, fontVersion, fam })
+  const rebuildKey = JSON.stringify({ v, bump, viewport, fontVersion })
 
+  /* ── Scene build ─────────────────────────────────────── */
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -170,44 +286,50 @@ export default function ScatterPage() {
     canvas.style.width = `${W}px`
     canvas.style.height = `${H}px`
 
-    const pageBg = s(v.colors.pageBg)
-
-    // ── grid ─────────────────────────────────────────────
     const fs = n(v.scatter.fontSize)
     const tracking = n(v.scatter.tracking)
     const lh = fs * n(v.scatter.lineHeight)
     ctx.font = `300 ${fs}px ${fam}`
-    if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = '0px'
+    if ('letterSpacing' in ctx)
+      (ctx as unknown as { letterSpacing: string }).letterSpacing = '0px'
     const cw = Math.max(2, ctx.measureText('0').width + tracking)
     const cols = Math.max(1, Math.floor(W / cw))
     const rows = Math.max(1, Math.floor(H / lh))
     const grid: GridMetrics = {
-      fs, cw, lh, cols, rows,
+      fs,
+      cw,
+      lh,
+      cols,
+      rows,
       x0: (W - cols * cw) / 2,
       y0: (H - rows * lh) / 2,
-      width: W, height: H,
+      width: W,
+      height: H,
     }
 
-    // ── text items ───────────────────────────────────────
     const items: GridTextItem[] = []
     const nameText = s(v.text.name).trim()
     const quoteText = s(v.text.quote).trim()
-    if (nameText) items.push({
-      kind: 'name',
-      text: b(v.text.brackets) ? `[ ${nameText} ]` : nameText,
-      x: 50, y: n(v.text.nameY),
-      width: n(v.text.width),
-      align: s(v.text.align),
-      weight: '700',
-    })
-    if (quoteText) items.push({
-      kind: 'quote',
-      text: quoteText,
-      x: 50, y: n(v.text.quoteY),
-      width: n(v.text.width),
-      align: s(v.text.align),
-      weight: '600',
-    })
+    if (nameText)
+      items.push({
+        kind: 'name',
+        text: b(v.text.brackets) ? `[ ${nameText} ]` : nameText,
+        x: 50,
+        y: n(v.text.nameY),
+        width: n(v.text.width),
+        align: s(v.text.align),
+        weight: '700',
+      })
+    if (quoteText)
+      items.push({
+        kind: 'quote',
+        text: quoteText,
+        x: 50,
+        y: n(v.text.quoteY),
+        width: n(v.text.width),
+        align: s(v.text.align),
+        weight: '600',
+      })
 
     const seed = n(v.scatter.seed) + bump
     const layout = layoutGridText(ctx, fam, grid, items, {
@@ -216,7 +338,6 @@ export default function ScatterPage() {
       seed,
     })
 
-    // ── scatter field ────────────────────────────────────
     const palette: ScatterPalette = {
       background: hexToRgb(s(v.colors.cardBg)),
       dimA: hexToRgb(s(v.colors.scatterDark)),
@@ -232,9 +353,14 @@ export default function ScatterPage() {
         : { x: W / 2, y: H / 2 }
 
     const cells = buildScatterField({
-      width: W, height: H,
-      cols, rows, cellWidth: cw, cellHeight: lh,
-      originX: grid.x0, originY: grid.y0,
+      width: W,
+      height: H,
+      cols,
+      rows,
+      cellWidth: cw,
+      cellHeight: lh,
+      originX: grid.x0,
+      originY: grid.y0,
       seed,
       charset: CHARSETS[s(v.scatter.charset)] ?? CHARSETS.reference,
       density: n(v.scatter.density),
@@ -249,8 +375,10 @@ export default function ScatterPage() {
       brightShare: n(v.scatter.brightShare),
       boldness: n(v.scatter.boldness),
       edge: {
-        top: n(v.edges.top), right: n(v.edges.right),
-        bottom: n(v.edges.bottom), left: n(v.edges.left),
+        top: n(v.edges.top),
+        right: n(v.edges.right),
+        bottom: n(v.edges.bottom),
+        left: n(v.edges.left),
         feather: n(v.edges.feather),
       },
       blank: layout.blank,
@@ -259,7 +387,7 @@ export default function ScatterPage() {
       sprinkleBox: layout.union ?? undefined,
     })
 
-    // ── background cache ─────────────────────────────────
+    // Static background (scatter field with no decode/cursor effects)
     const bg = document.createElement('canvas')
     bg.width = canvas.width
     bg.height = canvas.height
@@ -273,77 +401,112 @@ export default function ScatterPage() {
       weight: s(v.scatter.weight),
     })
 
-    // ── drawFrame ────────────────────────────────────────
-    const decodeChars = Array.from(CHARSETS[s(v.scatter.charset)] ?? CHARSETS.reference)
-    const dimStr = rgbStr(palette.dimB)
-    const textStr = rgbStr(palette.text)
-    const scatterWeight = s(v.scatter.weight)
-
-    const drawFrame = () => {
-      const prog = progressRef.current
-      ctx.setTransform(1, 0, 0, 1, 0, 0)
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-      ctx.drawImage(bg, 0, 0)
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.textBaseline = 'alphabetic'
-      ctx.textAlign = 'center'
-
-      const frame = Math.floor(performance.now() / 80)
-      for (const g of layout.glyphs) {
-        if (g.ch === ' ') continue
-        if (prog >= g.thr) {
-          ctx.font = `${g.weight ?? '700'} ${g.size}px ${fam}`
-          ctx.fillStyle = textStr
-          ctx.fillText(g.ch, g.cx, g.cy)
-        } else {
-          const ch =
-            decodeChars[
-              Math.floor(
-                hash(Math.round(g.cx), Math.round(g.cy), seed, 20 + frame) * decodeChars.length,
-              )
-            ] ?? '.'
-          ctx.font = `${scatterWeight} ${g.size}px ${fam}`
-          ctx.fillStyle = dimStr
-          ctx.fillText(ch, g.cx, g.cy)
-        }
-      }
+    sceneRef.current = {
+      canvas,
+      ctx,
+      bg,
+      cells,
+      layout,
+      palette,
+      fam,
+      fs,
+      weight: s(v.scatter.weight),
+      decodeChars: Array.from(
+        CHARSETS[s(v.scatter.charset)] ?? CHARSETS.reference,
+      ),
+      seed,
+      dpr,
+      W,
+      H,
+      cursorCfg: {
+        enabled: b(v.cursor.enabled),
+        radius: n(v.cursor.radius),
+        strength: n(v.cursor.strength),
+        smoothing: n(v.cursor.smoothing),
+        swapRate: n(v.cursor.swapRate),
+      },
     }
 
-    drawRef.current = drawFrame
-    drawFrame()
-
-    // ── replay handle ────────────────────────────────────
-    replayRef.current = () => {
-      startMsRef.current = performance.now()
-      progressRef.current = 0
-      cancelAnimationFrame(rafRef.current)
-      const step = (now: number) => {
-        const prog = decodeOnRef.current
-          ? clamp01((now - startMsRef.current) / 1000 / Math.max(0.1, decodeSecRef.current))
-          : 1
-        progressRef.current = prog
-        drawFrame()
-        if (prog < 1) rafRef.current = requestAnimationFrame(step)
-      }
-      rafRef.current = requestAnimationFrame(step)
-    }
-
-    document.body.style.background = pageBg
-    return () => cancelAnimationFrame(rafRef.current)
+    document.body.style.background = s(v.colors.pageBg)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rebuildKey])
 
-  // Auto-play on mount
+  /* ── Pointer tracking ────────────────────────────────── */
   useEffect(() => {
-    if (decodeOnRef.current) replayRef.current()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const onMove = (e: PointerEvent) => {
+      const c = canvasRef.current
+      if (!c) return
+      const rect = c.getBoundingClientRect()
+      mouseRef.current.tx = e.clientX - rect.left
+      mouseRef.current.ty = e.clientY - rect.top
+    }
+    const onLeave = () => {
+      mouseRef.current.tx = -9999
+      mouseRef.current.ty = -9999
+    }
+    window.addEventListener('pointermove', onMove)
+    document.documentElement.addEventListener('pointerleave', onLeave)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      document.documentElement.removeEventListener('pointerleave', onLeave)
+    }
   }, [])
 
+  /* ── Master render loop ──────────────────────────────── */
+  useEffect(() => {
+    let raf = 0
+    let first = true
+
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop)
+
+      if (first) {
+        startMsRef.current = now
+        progressRef.current = decodeOnRef.current ? 0 : 1
+        first = false
+      }
+
+      const scene = sceneRef.current
+      if (!scene) return
+
+      const m = mouseRef.current
+
+      // First-activation snap (prevents streak flying in from -9999)
+      if (m.x < -1000 && m.tx > -1000) {
+        m.x = m.tx
+        m.y = m.ty
+      } else {
+        const sm = scene.cursorCfg.smoothing
+        m.x += (m.tx - m.x) * sm
+        m.y += (m.ty - m.y) * sm
+      }
+
+      if (decodeOnRef.current && progressRef.current < 1) {
+        progressRef.current = clamp01(
+          (now - startMsRef.current) /
+            1000 /
+            Math.max(0.1, decodeSecRef.current),
+        )
+      } else if (!decodeOnRef.current) {
+        progressRef.current = 1
+      }
+
+      drawScene(scene, now, progressRef.current, m)
+    }
+
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+
+  /* ── Actions ─────────────────────────────────────────── */
   actionRef.current = (path: string) => {
     if (path.endsWith('reshuffle')) {
       setBump((x) => x + 1 + Math.floor(Math.random() * 40))
+      startMsRef.current = performance.now()
+      progressRef.current = decodeOnRef.current ? 0 : 1
     } else if (path.endsWith('replay')) {
-      replayRef.current()
+      startMsRef.current = performance.now()
+      progressRef.current = 0
     } else if (path.endsWith('downloadPng')) {
       const c = canvasRef.current
       if (!c) return
@@ -384,7 +547,14 @@ export default function ScatterPage() {
     <>
       <canvas
         ref={canvasRef}
-        style={{ display: 'block', width: '100vw', height: '100vh' }}
+        style={{
+          display: 'block',
+          width: '100vw',
+          height: '100vh',
+          position: 'fixed',
+          inset: 0,
+          cursor: 'crosshair',
+        }}
       />
 
       <div
@@ -400,6 +570,7 @@ export default function ScatterPage() {
           fontFamily: MONO,
           fontSize: 12,
           color: '#aaa',
+          zIndex: 10,
         }}
       >
         <label

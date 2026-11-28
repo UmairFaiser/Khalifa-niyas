@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { toast } from "sonner";
 import { StudentTestimonialDialog } from "@/components/student-testimonial-dialog";
 import { createGenie, type Rect } from "@/lib/genie";
 import { createClient } from "@/utils/supabase/client";
@@ -639,8 +640,6 @@ export default function StudentDetailsPage() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [school, setSchool] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
-  const [lookupError, setLookupError] = useState("");
-  const [saveError, setSaveError] = useState("");
   const [saved, setSaved] = useState<StudentDetails | null>(null);
   const [active, setActive] = useState<Field | null>(null);
 
@@ -674,7 +673,6 @@ export default function StudentDetailsPage() {
     e.preventDefault();
     const next: FormErrors = {};
     const cleanedIndex = indexNumber.trim().toUpperCase();
-    setLookupError("");
     if (!cleanedIndex) next.indexNumber = "Enter your index number";
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -691,10 +689,11 @@ export default function StudentDetailsPage() {
 
       if (error) throw error;
       if (!data) {
-        setLookupError(
+        toast.error(
           "No student found with that index number. Check it and try again — index numbers look like 27FR0001.",
         );
         setStep("lookup");
+        indexRef.current?.focus();
         return;
       }
 
@@ -705,7 +704,7 @@ export default function StudentDetailsPage() {
       setSchool(row.school ?? "");
       setStep("form");
     } catch (err: unknown) {
-      setLookupError(
+      toast.error(
         describeError(
           err,
           "Could not look up your record. Check your connection and try again.",
@@ -734,7 +733,6 @@ export default function StudentDetailsPage() {
     e.preventDefault();
     if (!validateDetails()) return;
 
-    setSaveError("");
     setStep("submitting");
 
     try {
@@ -762,9 +760,7 @@ export default function StudentDetailsPage() {
       setSaved(studentRow as StudentDetails);
       setStep("success");
     } catch (err: unknown) {
-      setSaveError(
-        describeError(err, "Could not save your details. Try again."),
-      );
+      toast.error(describeError(err, "Could not save your details. Try again."));
       setStep("form");
     }
   };
@@ -878,7 +874,6 @@ export default function StudentDetailsPage() {
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
-                if (saveError) setSaveError("");
               }}
               {...focusProps("name")}
               autoComplete="name"
@@ -900,7 +895,6 @@ export default function StudentDetailsPage() {
               value={phoneNumber}
               onChange={(e) => {
                 setPhoneNumber(e.target.value);
-                if (saveError) setSaveError("");
               }}
               {...focusProps("phone")}
               autoComplete="tel"
@@ -924,7 +918,6 @@ export default function StudentDetailsPage() {
               value={school}
               onChange={(e) => {
                 setSchool(e.target.value);
-                if (saveError) setSaveError("");
               }}
               {...focusProps("school")}
               placeholder="Enter school name"
@@ -935,15 +928,6 @@ export default function StudentDetailsPage() {
             />
             {errors.school && <p className={fieldError}>{errors.school}</p>}
           </div>
-
-          {saveError && (
-            <p
-              role="alert"
-              className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-snug text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
-            >
-              {saveError}
-            </p>
-          )}
 
           <button
             type="submit"

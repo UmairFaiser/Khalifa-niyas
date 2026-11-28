@@ -231,8 +231,7 @@ export default function StudentsPage() {
         >
           <div className="min-w-0">
             <h1 className="text-2xl tracking-tighter sm:text-3xl font-medium text-gray-1200 text-wrap-balance leading-tight [word-spacing:0.15em]">
-              Student Database{" "}
-              <span className="font-mono [word-spacing:-0.35em]">2027 A/L</span>
+              Student Database
             </h1>
           </div>
         </div>
