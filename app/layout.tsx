@@ -13,6 +13,14 @@ const inter = Inter({
   display: "swap",
 });
 
+// Trial: Allo typeface (swap --font-sans in globals.css back to --font-inter to revert).
+const allo = localFont({
+  src: "../public/fonts/AlloVariable-Round90.woff2",
+  variable: "--font-allo",
+  weight: "100 900",
+  display: "swap",
+});
+
 const departuremono = localFont({
   src: "../public/fonts/departure-mono/DepartureMono-Regular.woff2",
   variable: "--font-departure-mono",
@@ -29,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${departuremono.variable} h-full antialiased`}
+      className={`${inter.variable} ${allo.variable} ${departuremono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col root bg-gray-background">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>

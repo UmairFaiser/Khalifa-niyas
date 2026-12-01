@@ -208,7 +208,7 @@ export default function Home() {
 
   return (
     <main className="min-h-dvh flex flex-col items-center justify-center px-5">
-      <h1 className="text-4xl tracking-tighter mb-10 font-[450] text-center text-gray-1200 [word-spacing:0.15em]">
+      <h1 className="text-4xl tracking-tight mb-10 font-[450] text-center text-gray-1200 [word-spacing:0.15em]">
         Student Registration
       </h1>
       <form

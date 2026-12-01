@@ -230,7 +230,7 @@ export default function StudentsPage() {
           style={{ animationFillMode: "both" }}
         >
           <div className="min-w-0">
-            <h1 className="text-2xl tracking-tighter sm:text-3xl font-medium text-gray-1200 text-balance leading-tight [word-spacing:0.15em]">
+            <h1 className="text-2xl tracking-tight sm:text-3xl font-medium text-gray-1200 text-balance leading-snug [word-spacing:0.15em]">
               Student Database
             </h1>
           </div>

@@ -152,7 +152,8 @@
   --shadow-custom: var(--shadow-custom);
   --shadow-custom-hover: var(--shadow-custom-hover);
   --shadow-custom-active: var(--shadow-custom-active);
-  --font-sans: var(--font-inter);
+  /* Trial: Allo typeface. Revert to var(--font-inter) to go back to Inter. */
+  --font-sans: var(--font-allo);
   --font-mono: var(--font-departure-mono);
   --color-focus-ring: var(--color-focus-ring);
 }
@@ -161,7 +162,7 @@ body {
   background: var(--color-gray-background);
   color: var(--color-gray-1200);
   font-family:
-    var(--font-inter),
+    var(--font-allo),
     -apple-system,
     ui-sans-serif,
     system-ui,

@@ -868,7 +868,7 @@ export default function StudentDetailsPage() {
   if (step === "form" || (step === "submitting" && Boolean(name))) {
     return (
       <Shell lines={lines} active={active} result={null} genie={genie}>
-        <h1 className="text-4xl tracking-tighter mb-10 text-center text-gray-1200 text-balance">
+        <h1 className="text-4xl tracking-tight mb-10 text-center text-gray-1200 text-balance">
           {name}'s <span className="text-gray-1000 font-[450]">details</span>
         </h1>
         <form
@@ -970,7 +970,7 @@ export default function StudentDetailsPage() {
 
   return (
     <Shell lines={lines} active={active} result={null} genie={genie}>
-      <h1 className="text-4xl tracking-tighter mb-3 font-[450] text-center text-gray-1200 text-balance">
+      <h1 className="text-4xl tracking-tight mb-3 font-[450] text-center text-gray-1200 text-balance">
         Find your record
       </h1>
       <p className="mb-8 text-sm text-text-paragraph text-center text-pretty max-w-sm">
